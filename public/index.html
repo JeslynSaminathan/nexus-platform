@@ -47,8 +47,7 @@ body:not(.dark){--panel:#f9fbfd;--ink:#182b3d;--muted:#526477;--line:#cdd9e4;--b
 body:not(.dark) .fx-layer{opacity:.23}
 body:not(.dark) .fx-email-table .fx-layer{opacity:.30}
 </style>
-<script src="NEXT_PUBLIC_SUPABASE_URL=https://gckghqztfslzitqayvdq.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_cXuesLGgqMjst3ezwNcTEQ__ylAxwHE></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 window.addEventListener("error",function(e){const m=document.getElementById("loginError");if(m&&document.body.classList.contains("signed-out"))m.textContent="Application error: "+e.message;});
 
@@ -110,8 +109,8 @@ const applyBeforeMotion=applyPrefs;applyPrefs=function(){applyBeforeMotion();syn
 
 // NEXUS SUPABASE CONFIGURATION — replace only the two placeholder values.
 // A publishable key is intended for browser use with RLS; NEVER insert a secret key.
-const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
-const SUPABASE_PUBLISHABLE_KEY = 'YOUR_SUPABASE_PUBLISHABLE_KEY';
+const SUPABASE_URL = 'https://gckghqztfslzitqayvdq.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_cXuesLGgqMjst3ezwNcTEQ__ylAxwHE';
 
 let nexusAuthClient = null;
 const validConfig = () => /^https:\/\/[^/]+\.supabase\.co\/?$/.test(SUPABASE_URL) &&
