@@ -1,8 +1,20 @@
 {
   "name": "nexus-platform",
-  "compatibility_date": "2026-12-15",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-18",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "SUPABASE_URL": "https://gckghqztfslzitqayvdq.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_cXuesLGgqMjst3ezwNcTEQ__ylAxwHE"
   },
   "previews": {}
 }
