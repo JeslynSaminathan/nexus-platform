@@ -16,5 +16,10 @@
     "SUPABASE_URL": "https://gckghqztfslzitqayvdq.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_cXuesLGgqMjst3ezwNcTEQ__ylAxwHE"
   },
-  "previews": {}
+  "previews": {},
+  "triggers": {
+    "crons": [
+      "15,20,25 9 * * 1-5"
+    ]
+  }
 }
