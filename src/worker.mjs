@@ -69,4 +69,50 @@ export async function handleDraft(req,env){
 
  }catch{return json({error:'AI generation unavailable or incomplete. Use manual arrangement. No report was submitted.'},503)}
 }
-export default {async fetch(request,env){const path=new URL(request.url).pathname;if(path==='/api/tesseract/draft')return handleDraft(request,env);if(path.startsWith('/api/'))return json({error:'Not found'},404);return env.ASSETS.fetch(request)}};
+// Credentials are generated server-side and returned once, only after approved registration.
+function temporaryPassword(){
+ const bytes=crypto.getRandomValues(new Uint8Array(24));
+ return 'Nx!7-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
+export async function handleCreateUser(req,env){
+ if(req.method!=='POST')return json({error:'POST required'},405);
+ if(req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Request must come from NEXUS'},403);
+ const auth=req.headers.get('Authorization')||'';
+ if(!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(auth)||auth.length>12000)return json({error:'Sign in first'},401);
+ if(!String(req.headers.get('Content-Type')).startsWith('application/json'))return json({error:'JSON required'},415);
+ if(!env.SUPABASE_URL||!env.SUPABASE_PUBLISHABLE_KEY||!env.SUPABASE_SERVICE_ROLE_KEY)return json({error:'User provisioning is not configured. Add the Worker secret.'},503);
+ let body;try{body=await limitedBody(req)}catch{return json({error:'Invalid request'},400)}
+ const handle=typeof body?.username==='string'?body.username.trim().toLowerCase():'';
+ const name=typeof body?.name==='string'?body.name.trim():'';
+ const kind=body?.kind;
+ if(!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(handle)||['jeslyn','aliza','hashim','admin','administrator'].includes(handle)||!name||name.length>120||!['employee','intern'].includes(kind))return json({error:'Enter a new employee username, name and employment type. Reserved usernames are not available.'},400);
+ const base=env.SUPABASE_URL.replace(/\/$/,'');
+ const publicHeaders={Authorization:auth,apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'};
+ const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ const serverHeaders={Authorization:'Bearer '+key,apikey:key,'Content-Type':'application/json'};
+ let actor;
+ try{
+  const check=await fetch(base+'/rest/v1/rpc/nexus_can_provision_user',{method:'POST',headers:publicHeaders,body:'{}'});
+  if(!check.ok||await check.json()!==true)return json({error:'Authorized Jeslyn administrator required; verify SQL 23.'},403);
+  const user=await fetch(base+'/auth/v1/user',{headers:publicHeaders});
+  if(!user.ok)return json({error:'Sign in again'},401);
+  actor=(await user.json()).id;
+  if(typeof actor!=='string'||! /^[0-9a-f-]{36}$/i.test(actor))return json({error:'Invalid session'},401);
+ }catch{return json({error:'Could not verify administrator'},503)}
+ const password=temporaryPassword();
+ let created;
+ try{
+  const response=await fetch(base+'/auth/v1/admin/users',{method:'POST',headers:serverHeaders,body:JSON.stringify({email:handle+'@nexus.example',password,email_confirm:true})});
+  if(!response.ok)return json({error:'Account creation not confirmed. Check Authentication > Users for an existing username or configuration issue.'},409);
+  const raw=await response.json();created=raw.user??raw;
+  if(typeof created?.id!=='string'||! /^[0-9a-f-]{36}$/i.test(created.id)||String(created.email).toLowerCase()!==handle+'@nexus.example')throw Error('Invalid response');
+  const register=await fetch(base+'/rest/v1/rpc/nexus_service_register_user',{method:'POST',headers:serverHeaders,body:JSON.stringify({p_actor:actor,p_user:created.id,p_handle:handle,p_name:name,p_kind:kind})});
+  if(!register.ok)throw Error('Registration unconfirmed');
+  return json({username:handle,temporary_password:password},201);
+ }catch{
+  // A failed or lost response can leave an Auth identity without membership. Never attach
+  // to a pre-existing identity or delete one automatically; verify in the dashboard.
+  return json({error:'Account setup could not be confirmed. Check Authentication > Users and membership before retrying. No credential has been released.'},503);
+ }
+}
+export default {async fetch(request,env){const path=new URL(request.url).pathname;if(path==='/api/admin/users')return handleCreateUser(request,env);if(path==='/api/tesseract/draft')return handleDraft(request,env);if(path.startsWith('/api/'))return json({error:'Not found'},404);return env.ASSETS.fetch(request)}};
